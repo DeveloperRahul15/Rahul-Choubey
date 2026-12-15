@@ -1,0 +1,19 @@
+{% doc %}
+  Outputs the "SAVE 20%" label for a variant, or nothing when it is not on sale.
+  Percent = (compare_at − price) × 100.0 / compare_at, rounded: 400 → 321.94 is
+  19.515 → 20 (the 100.0 forces decimal maths; integer division would give 19).
+
+  @param {object} variant - Product variant
+
+  @example
+  {%- capture save_label -%}{% render 'lh-save-label', variant: variant %}{%- endcapture -%}
+{% enddoc %}
+{%- if variant.compare_at_price > variant.price -%}
+  {%- assign save_percent = variant.compare_at_price
+    | minus: variant.price
+    | times: 100.0
+    | divided_by: variant.compare_at_price
+    | round
+  -%}
+  {{- 'lh.product.save' | t: percent: save_percent -}}
+{%- endif -%}

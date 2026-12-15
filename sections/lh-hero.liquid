@@ -1,0 +1,393 @@
+{% comment %}
+  Section contract.
+  Loomhaus hero banner (PDF 7.1 #6–#11, Figma 1:42 desktop / 1:343 mobile):
+  badge, heading, text, Shop now button, stats (blocks), arched hero image and a
+  floating product card (product picker + subtitle). The floating card is desktop-only,
+  matching the mobile frame. Hover on Shop now (arrow slides, button lifts) lives in
+  assets/lh-base.css (.lh-btn--primary).
+  @example
+  <!-- Home page > Loomhaus hero -->
+{% endcomment %}
+{%- assign card_product = section.settings.card_product -%}
+<div class="lh-hero lh-section">
+  <div class="lh-hero__inner lh-container">
+    <div class="lh-hero__content">
+      {%- if section.settings.badge != blank -%}
+        <p class="lh-hero__badge">{{ section.settings.badge | escape }}</p>
+      {%- endif -%}
+
+      <h1 class="lh-hero__heading lh-display">{{ section.settings.heading | escape }}</h1>
+
+      {%- if section.settings.text != blank -%}
+        <p class="lh-hero__text">{{ section.settings.text | escape }}</p>
+      {%- endif -%}
+
+      {%- if section.settings.button_label != blank -%}
+        <a
+          class="lh-hero__button lh-btn lh-btn--primary"
+          href="{{ section.settings.button_link | default: routes.all_products_collection_url | escape }}"
+        >
+          {{- section.settings.button_label | escape -}}
+          {%- render 'lh-icon', icon: 'arrow-right', class: 'lh-btn__icon' -%}
+        </a>
+      {%- endif -%}
+
+      {%- if section.blocks.size > 0 -%}
+        <dl class="lh-hero__stats">
+          {%- for block in section.blocks -%}
+            <div class="lh-hero__stat" {{ block.shopify_attributes }}>
+              <dt class="lh-hero__stat-label">{{ block.settings.label | escape }}</dt>
+              <dd class="lh-hero__stat-value lh-display">{{ block.settings.value | escape }}</dd>
+            </div>
+          {%- endfor -%}
+        </dl>
+      {%- endif -%}
+    </div>
+
+    <div class="lh-hero__visual">
+      <span class="lh-hero__circle" aria-hidden="true"></span>
+      {%- if section.settings.image != blank -%}
+        {{
+          section.settings.image
+          | image_url: width: 1320
+          | image_tag:
+            class: 'lh-hero__image',
+            widths: '440, 660, 880, 1320',
+            sizes: '(min-width: 990px) 440px, 85vw',
+            loading: 'eager',
+            fetchpriority: 'high'
+        }}
+      {%- else -%}
+        {% # Fallback until a merchant picks an image, so the live page is never empty. %}
+        <img
+          class="lh-hero__image"
+          src="{{ 'lh-hero-fallback.jpg' | asset_url }}"
+          width="928"
+          height="1152"
+          alt="{{ section.settings.heading | escape }}"
+          fetchpriority="high"
+        >
+      {%- endif -%}
+
+      {%- if card_product != blank -%}
+        <a class="lh-hero__card lh-link" href="{{ card_product.url }}">
+          {%- if card_product.featured_image != blank -%}
+            {{
+              card_product.featured_image
+              | image_url: width: 72, height: 72, crop: 'center'
+              | image_tag: class: 'lh-hero__card-image', width: 36, height: 36, alt: '', loading: 'lazy'
+            }}
+          {%- endif -%}
+          <span class="lh-hero__card-text">
+            <span class="lh-hero__card-title">{{ card_product.title | escape }}</span>
+            {%- if section.settings.card_subtitle != blank -%}
+              <span class="lh-hero__card-subtitle">{{ section.settings.card_subtitle | escape }}</span>
+            {%- endif -%}
+          </span>
+        </a>
+      {%- endif -%}
+    </div>
+  </div>
+</div>
+
+{% stylesheet %}
+  .lh-hero {
+    /* Visual geometry from the Figma frames, as % of the visual box so it scales.
+       Mobile 1:359 (354×400) here; desktop 1:60 (560×560) below. */
+    --lh-hero-visual-ratio: 354 / 400;
+    --lh-hero-circle-x: 7.34%;
+    --lh-hero-circle-y: 14%;
+    --lh-hero-circle-size: 90.4%;
+    --lh-hero-image-x: 7.63%;
+    --lh-hero-image-y: 0%;
+    --lh-hero-image-w: 84.75%;
+    --lh-hero-image-h: 97.5%;
+    --lh-hero-image-radius: 50% 50% 20px 20px / 38.46% 38.46% 20px 20px;
+  }
+
+  .lh-hero__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-block: 32px 40px;
+  }
+
+  .lh-hero__content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .lh-hero__badge {
+    margin: 0;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background-color: var(--lh-color-accent);
+    color: var(--lh-color-white);
+    font-family: var(--lh-font-label);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    white-space: pre-wrap;
+  }
+
+  .lh-hero__heading {
+    max-width: 560px;
+    font-size: 52px;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+  }
+
+  .lh-hero__text {
+    max-width: 500px;
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--lh-color-muted);
+  }
+
+  .lh-hero__button {
+    width: 100%;
+  }
+
+  .lh-hero__stats {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    margin: 0;
+  }
+
+  /* Value is visually first; the label stays first in the DOM so each pair reads "label: value". */
+  .lh-hero__stat {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2px;
+  }
+
+  .lh-hero__stat-value {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 700;
+  }
+
+  .lh-hero__stat-label {
+    font-size: 13px;
+    color: var(--lh-color-muted);
+  }
+
+  .lh-hero__visual {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    aspect-ratio: var(--lh-hero-visual-ratio);
+    margin-inline: auto;
+  }
+
+  .lh-hero__circle {
+    position: absolute;
+    inset-inline-start: var(--lh-hero-circle-x);
+    inset-block-start: var(--lh-hero-circle-y);
+    width: var(--lh-hero-circle-size);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: var(--lh-color-secondary);
+  }
+
+  .lh-hero__image {
+    position: absolute;
+    inset-inline-start: var(--lh-hero-image-x);
+    inset-block-start: var(--lh-hero-image-y);
+    width: var(--lh-hero-image-w);
+    height: var(--lh-hero-image-h);
+    object-fit: cover;
+    border-radius: var(--lh-hero-image-radius);
+  }
+
+  .lh-hero__card {
+    display: none;
+  }
+
+  @media screen and (min-width: 990px) {
+    .lh-hero {
+      --lh-hero-visual-ratio: 1;
+      --lh-hero-circle-x: 10.714%;
+      --lh-hero-circle-y: 7.143%;
+      --lh-hero-circle-size: 89.286%;
+      --lh-hero-image-x: 10.714%;
+      --lh-hero-image-y: 1.786%;
+      --lh-hero-image-w: 78.571%;
+      --lh-hero-image-h: 96.429%;
+      --lh-hero-image-radius: 50% 50% 24px 24px / 40.74% 40.74% 24px 24px;
+    }
+
+    .lh-hero__inner {
+      flex-direction: row;
+      align-items: center;
+      gap: 80px;
+      padding-block: 72px 80px;
+    }
+
+    .lh-hero__content {
+      flex: 1 1 0;
+      gap: 24px;
+    }
+
+    .lh-hero__badge {
+      padding: 6px 14px;
+      font-size: 14px;
+    }
+
+    .lh-hero__heading {
+      font-size: clamp(52px, 6.11vw, 88px);
+    }
+
+    .lh-hero__text {
+      font-size: 18px;
+    }
+
+    .lh-hero__button {
+      width: auto;
+    }
+
+    .lh-hero__stats {
+      justify-content: flex-start;
+      gap: 40px;
+      width: auto;
+      padding-block-start: 16px;
+    }
+
+    .lh-hero__visual {
+      flex: 0 0 min(560px, 45%);
+      margin-inline: 0;
+    }
+
+    .lh-hero__card {
+      position: absolute;
+      inset-inline-start: 0;
+      inset-block-start: 75%;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background-color: var(--lh-color-white);
+      box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+    }
+  }
+
+  .lh-hero__card-image {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .lh-hero__card-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    white-space: nowrap;
+  }
+
+  .lh-hero__card-title {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .lh-hero__card-subtitle {
+    font-size: 12px;
+    color: var(--lh-color-muted);
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:lh.hero.name",
+  "tag": "section",
+  "class": "lh-section-hero",
+  "max_blocks": 3,
+  "settings": [
+    {
+      "type": "text",
+      "id": "badge",
+      "label": "t:lh.hero.badge",
+      "default": "NEW SEASON  ·  AUTUMN / WINTER"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:lh.common.heading",
+      "default": "The Winter Edit"
+    },
+    {
+      "type": "textarea",
+      "id": "text",
+      "label": "t:lh.common.text",
+      "default": "Warm layers, honest fabrics and fits that work every day. Discover the pieces our community wears on repeat this season."
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "t:lh.common.button_label",
+      "default": "Shop now"
+    },
+    {
+      "type": "url",
+      "id": "button_link",
+      "label": "t:lh.common.button_link"
+    },
+    {
+      "type": "image_picker",
+      "id": "image",
+      "label": "t:lh.hero.image"
+    },
+    {
+      "type": "header",
+      "content": "t:lh.hero.card_header"
+    },
+    {
+      "type": "product",
+      "id": "card_product",
+      "label": "t:lh.common.product"
+    },
+    {
+      "type": "text",
+      "id": "card_subtitle",
+      "label": "t:lh.hero.card_subtitle",
+      "default": "Bestseller this week"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "stat",
+      "name": "t:lh.hero.stat",
+      "settings": [
+        {
+          "type": "text",
+          "id": "value",
+          "label": "t:lh.hero.stat_value",
+          "default": "100%"
+        },
+        {
+          "type": "text",
+          "id": "label",
+          "label": "t:lh.hero.stat_label",
+          "default": "organic cotton"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:lh.hero.name",
+      "blocks": [
+        { "type": "stat", "settings": { "value": "4.8★", "label": "2,000+ reviews" } },
+        { "type": "stat", "settings": { "value": "100%", "label": "organic cotton" } },
+        { "type": "stat", "settings": { "value": "30 days", "label": "free returns" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

@@ -1,0 +1,122 @@
+{% comment %}
+  Section contract.
+  Loomhaus marquee strip (PDF 7.1 #12, Figma 1:68 desktop / 1:362 mobile).
+  CSS-only endless loop: the item list is rendered several times in one track that
+  moves by exactly half its width, so the seam is invisible. Only the first copy is
+  exposed to assistive tech. Pauses on hover; static when the
+  user prefers reduced motion.
+  @example
+  <!-- Home page > Loomhaus marquee > add item blocks -->
+{% endcomment %}
+<div class="lh-marquee">
+  <div class="lh-marquee__track">
+    {%- for copy in (1..6) -%}
+      <ul class="lh-marquee__list" {% unless forloop.first %}aria-hidden="true"{% endunless %}>
+        {%- for block in section.blocks -%}
+          <li class="lh-marquee__item" {% if forloop.parentloop.first %}{{ block.shopify_attributes }}{% endif %}>
+            {{- block.settings.text | escape -}}
+          </li>
+          <li class="lh-marquee__separator" aria-hidden="true">✦</li>
+        {%- endfor -%}
+      </ul>
+    {%- endfor -%}
+  </div>
+</div>
+
+{% stylesheet %}
+  .lh-marquee {
+    --lh-marquee-gap: 18px;
+    --lh-marquee-duration: 40s;
+    overflow: hidden;
+    padding-inline-start: 14px;
+    background-color: var(--lh-color-accent);
+    color: var(--lh-color-white);
+    font-family: var(--lh-font-body);
+    font-weight: 600;
+    font-size: 14px;
+    line-height: normal;
+  }
+
+  .lh-marquee__track {
+    display: flex;
+    width: max-content;
+    padding-block: 12px;
+    animation: lh-marquee-scroll var(--lh-marquee-duration) linear infinite;
+  }
+
+  .lh-marquee:hover .lh-marquee__track {
+    animation-play-state: paused;
+  }
+
+  .lh-marquee__list {
+    display: flex;
+    gap: var(--lh-marquee-gap);
+    margin: 0;
+    padding: 0 var(--lh-marquee-gap) 0 0;
+    list-style: none;
+    white-space: nowrap;
+  }
+
+  .lh-marquee__separator {
+    color: var(--lh-color-secondary);
+  }
+
+  @media screen and (min-width: 750px) {
+    .lh-marquee {
+      --lh-marquee-gap: 28px;
+      padding-inline-start: 24px;
+      font-size: 17px;
+    }
+
+    .lh-marquee__track {
+      padding-block: 16px;
+    }
+  }
+
+  @keyframes lh-marquee-scroll {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lh-marquee__track {
+      animation: none;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:lh.marquee.name",
+  "tag": "section",
+  "class": "lh-section-marquee",
+  "max_blocks": 10,
+  "blocks": [
+    {
+      "type": "item",
+      "name": "t:lh.marquee.item",
+      "settings": [
+        {
+          "type": "text",
+          "id": "text",
+          "label": "t:lh.common.text",
+          "default": "Organic cotton"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:lh.marquee.name",
+      "blocks": [
+        { "type": "item", "settings": { "text": "Organic cotton" } },
+        { "type": "item", "settings": { "text": "Made to last" } },
+        { "type": "item", "settings": { "text": "Sizes XS to L" } },
+        { "type": "item", "settings": { "text": "Free returns" } },
+        { "type": "item", "settings": { "text": "Ethically made" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

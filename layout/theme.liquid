@@ -23,6 +23,7 @@
     {%- render 'scripts' -%}
     {%- render 'theme-styles-variables' -%}
     {%- render 'color-palette' -%}
+    {%- render 'lh-head' -%}
 
     {% if request.design_mode %}
       {%- render 'theme-editor' -%}
@@ -150,7 +151,7 @@
       </footer>
     </div>
 
-    {% render 'cart-drawer', render_wrapper: true %}
+    {% section 'lh-cart-drawer' %}
     {% render 'theme-drawer' %}
 
     {% render 'search-modal' %}

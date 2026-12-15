@@ -1,0 +1,19 @@
+{% doc %}
+  Outputs "Get it for ₹289.75" for one offer metaobject and one variant.
+  Price after code = variant price × (100 − discount_percent) / 100.0, rounded to the
+  cent: 321.94 → 289.75 at 10%, 273.65 at 15%.
+
+  @param {object} variant - Product variant whose price is discounted
+  @param {object} offer - `offer` metaobject (code, discount_percent, description)
+
+  @example
+  {% render 'lh-offer-price', variant: product.selected_or_first_available_variant, offer: offer %}
+{% enddoc %}
+{%- assign offer_price = 100
+  | minus: offer.discount_percent.value
+  | times: variant.price
+  | divided_by: 100.0
+  | round
+  | money
+-%}
+{{- 'lh.product.offer_price' | t: price: offer_price -}}

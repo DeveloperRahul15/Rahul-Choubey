@@ -1,0 +1,412 @@
+{% comment %}
+  Section contract.
+  Loomhaus cart drawer (PDF 7.5, Figma 1:282 desktop / 1:2147 mobile full screen).
+  Rendered once on every page from layout/theme.liquid with {% section 'lh-cart-drawer' %},
+  and re-rendered by assets/lh-cart.js through the Section Rendering API
+  (/?sections=lh-cart-drawer) after every cart change.
+  Only [data-lh-cart-content] is swapped, so the open <dialog> and its focus survive.
+  #LhCartConfig hands the auto-add theme settings to lh-cart.js.
+  @example
+  <!-- layout/theme.liquid: {% section 'lh-cart-drawer' %} -->
+{% endcomment %}
+{%- liquid
+  # Auto-add product (theme settings): use its variant in the trigger colour + size
+  # (e.g. Soft Winter Jacket M / Black), else its first available variant.
+  assign auto_product = settings.lh_auto_add_product
+  assign trigger_color = settings.lh_auto_add_color | strip | downcase
+  assign trigger_size = settings.lh_auto_add_size | strip | downcase
+  assign auto_variant = nil
+
+  if auto_product != blank
+    for variant in auto_product.variants
+      assign values = variant.options | join: '|' | downcase | split: '|'
+      if values contains trigger_color and values contains trigger_size
+        assign auto_variant = variant
+        break
+      endif
+    endfor
+    if auto_variant == nil
+      assign auto_variant = auto_product.selected_or_first_available_variant
+    endif
+  endif
+
+  # If the cart was changed outside this drawer (e.g. on a product page), tell
+  # lh-cart.js to apply the rule once on load. Mirrors applyAutoAddRule().
+  assign has_trigger = false
+  assign has_auto = false
+  for item in cart.items
+    if item.properties['_auto_added'] != blank
+      assign has_auto = true
+    elsif item.product_id != auto_product.id
+      assign values = item.variant.options | join: '|' | downcase | split: '|'
+      if values contains trigger_color and values contains trigger_size
+        assign has_trigger = true
+      endif
+    endif
+  endfor
+
+  assign needs_sync = false
+  if auto_variant != nil
+    if has_trigger and has_auto == false and cart.attributes['_lh_auto_declined'] != 'true'
+      assign needs_sync = true
+    elsif has_trigger == false and has_auto
+      assign needs_sync = true
+    endif
+  endif
+-%}
+<lh-cart-drawer class="lh-cart" data-updated-text="{{ 'lh.cart.updated' | t }}">
+  <script type="application/json" id="LhCartConfig">
+    {
+      "autoAdd": {
+        "variantId": {{ auto_variant.id | json }},
+        "productId": {{ auto_product.id | json }}
+      },
+      "trigger": { "color": {{ trigger_color | json }}, "size": {{ trigger_size | json }} },
+      "needsSync": {{ needs_sync | json }}
+    }
+  </script>
+
+  <dialog id="LhCartDrawer" class="lh-cart__dialog" aria-labelledby="LhCartTitle">
+    <div class="lh-cart__panel" data-lh-cart-content>
+      <div class="lh-cart__header">
+        <h2 id="LhCartTitle" class="lh-cart__title lh-display">
+          {{- 'lh.cart.title' | t: count: cart.item_count -}}
+        </h2>
+        <button type="button" class="lh-icon-btn" data-lh-action="close" aria-label="{{ 'lh.cart.close' | t }}">
+          {%- render 'lh-icon', icon: 'close' -%}
+        </button>
+      </div>
+
+      {%- if cart.item_count > 0 -%}
+        <ul class="lh-cart__items" role="list">
+          {%- for item in cart.items -%}
+            {%- assign is_auto = false -%}
+            {%- if item.properties['_auto_added'] != blank -%}
+              {%- assign is_auto = true -%}
+            {%- endif -%}
+            <li
+              class="lh-cart__item"
+              data-line-key="{{ item.key }}"
+              data-quantity="{{ item.quantity }}"
+              {% if is_auto %}
+                data-auto-added
+              {% endif %}
+            >
+              <a class="lh-cart__image-link" href="{{ item.url }}" tabindex="-1" aria-hidden="true">
+                {%- if item.image != blank -%}
+                  {{
+                    item.image
+                    | image_url: width: 160, height: 192, crop: 'center'
+                    | image_tag: class: 'lh-cart__image', width: 80, height: 96, alt: '', loading: 'lazy'
+                  }}
+                {%- endif -%}
+              </a>
+
+              <div class="lh-cart__info">
+                {%- if is_auto -%}
+                  <p class="lh-cart__tag">
+                    {{- 'lh.cart.auto_added' | t -}}
+                    <span class="lh-visually-hidden">{{ 'lh.cart.auto_added_note' | t: color: settings.lh_auto_add_color, size: settings.lh_auto_add_size }}</span>
+                  </p>
+                {%- endif -%}
+                <a class="lh-cart__name lh-link" href="{{ item.url }}">{{ item.product.title | escape }}</a>
+                {%- unless item.product.has_only_default_variant -%}
+                  <p class="lh-cart__variant">{{ item.variant.title | escape }}</p>
+                {%- endunless -%}
+
+                <div class="lh-cart__actions">
+                  <div class="lh-cart__quantity" role="group" aria-label="{{ 'lh.cart.quantity_for' | t: title: item.product.title }}">
+                    <button
+                      type="button"
+                      class="lh-cart__qty-btn lh-icon-btn"
+                      data-lh-action="decrease"
+                      aria-label="{{ 'lh.product.decrease' | t }}"
+                      {% if is_auto or item.quantity <= 1 %}
+                        disabled
+                      {% endif %}
+                    >
+                      −
+                    </button>
+                    <span class="lh-cart__qty-value">{{ item.quantity }}</span>
+                    <button
+                      type="button"
+                      class="lh-cart__qty-btn lh-icon-btn"
+                      data-lh-action="increase"
+                      aria-label="{{ 'lh.product.increase' | t }}"
+                      {% if is_auto %}
+                        disabled
+                      {% endif %}
+                    >
+                      +
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    class="lh-cart__remove lh-icon-btn"
+                    data-lh-action="remove"
+                    aria-label="{{ 'lh.cart.remove_item' | t: title: item.product.title }}"
+                  >
+                    {{- 'lh.cart.remove' | t -}}
+                  </button>
+                </div>
+              </div>
+
+              <p class="lh-cart__price">{{ item.final_line_price | money }}</p>
+            </li>
+          {%- endfor -%}
+        </ul>
+
+        <div class="lh-cart__footer">
+          <p class="lh-cart__subtotal">
+            <span>{{ 'lh.cart.subtotal' | t }}</span>
+            <span class="lh-cart__subtotal-value">{{ cart.items_subtotal_price | money }}</span>
+          </p>
+          <p class="lh-cart__note">
+            {%- if cart.taxes_included -%}
+              {{ 'lh.cart.taxes_included' | t }}
+            {%- else -%}
+              {{ 'lh.cart.taxes_excluded' | t }}
+            {%- endif -%}
+          </p>
+          <form action="{{ routes.cart_url }}" method="post">
+            <button type="submit" name="checkout" class="lh-btn lh-btn--primary lh-btn--square lh-btn--block">
+              {{- 'lh.cart.checkout' | t -}}
+              {%- render 'lh-icon', icon: 'arrow-right', class: 'lh-btn__icon' -%}
+            </button>
+          </form>
+        </div>
+      {%- else -%}
+        <div class="lh-cart__empty">
+          <p class="lh-cart__empty-text">{{ 'lh.cart.empty' | t }}</p>
+          <a class="lh-btn lh-btn--primary" href="{{ routes.all_products_collection_url }}">
+            {{- 'lh.cart.continue' | t -}}
+            {%- render 'lh-icon', icon: 'arrow-right', class: 'lh-btn__icon' -%}
+          </a>
+        </div>
+      {%- endif -%}
+    </div>
+  </dialog>
+
+  <p class="lh-visually-hidden" role="status" data-lh-cart-status></p>
+</lh-cart-drawer>
+
+<script src="{{ 'lh-cart.js' | asset_url }}" defer="defer"></script>
+<script src="{{ 'lh-cart-drawer.js' | asset_url }}" defer="defer"></script>
+
+{% stylesheet %}
+  .lh-cart__dialog {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background-color: var(--lh-color-white);
+    color: var(--lh-color-ink);
+    font-family: var(--lh-font-body);
+    transform: translateX(100%);
+    transition: transform 0.3s var(--lh-ease), overlay 0.3s allow-discrete, display 0.3s allow-discrete;
+  }
+
+  .lh-cart__dialog[open] {
+    transform: none;
+  }
+
+  @starting-style {
+    .lh-cart__dialog[open] {
+      transform: translateX(100%);
+    }
+  }
+
+  .lh-cart__dialog::backdrop {
+    background-color: rgb(41 42 38 / 0.55);
+  }
+
+  .lh-cart__panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .lh-cart__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 24px;
+    border-block-end: 1px solid var(--lh-color-border);
+  }
+
+  .lh-cart__title {
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .lh-cart__items {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 20px;
+    margin: 0;
+    padding: 20px 24px;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .lh-cart__item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+  }
+
+  .lh-cart__item[aria-busy='true'] {
+    opacity: 0.5;
+  }
+
+  .lh-cart__image-link {
+    flex: none;
+    width: 80px;
+    height: 96px;
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: var(--lh-color-secondary);
+  }
+
+  .lh-cart__image {
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .lh-cart__info {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .lh-cart__tag {
+    margin: 0;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background-color: var(--lh-color-secondary);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  .lh-cart__name,
+  .lh-cart__price {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .lh-cart__variant {
+    margin: 0;
+    font-size: 13px;
+    color: var(--lh-color-muted);
+  }
+
+  .lh-cart__actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-weight: 500;
+  }
+
+  .lh-cart__quantity {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 4px 10px;
+    border: 1px solid var(--lh-color-border);
+    border-radius: 6px;
+    font-size: 14px;
+  }
+
+  .lh-cart__qty-btn {
+    min-width: 12px;
+    font: inherit;
+    font-size: 16px;
+  }
+
+  .lh-cart__qty-btn:disabled {
+    color: var(--lh-color-border);
+    cursor: not-allowed;
+  }
+
+  .lh-cart__remove {
+    font: inherit;
+    font-size: 13px;
+    color: var(--lh-color-accent);
+  }
+
+  .lh-cart__footer {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px 24px 24px;
+    border-block-start: 1px solid var(--lh-color-border);
+  }
+
+  .lh-cart__subtotal {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  .lh-cart__subtotal-value {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .lh-cart__note {
+    margin: 0;
+    font-size: 12px;
+    color: var(--lh-color-muted);
+  }
+
+  .lh-cart__empty {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    padding: 24px;
+    text-align: center;
+  }
+
+  .lh-cart__empty-text {
+    margin: 0;
+    font-size: 16px;
+  }
+
+  /* Desktop: side drawer, 440px wide as in Figma 1:282. Mobile stays full screen (1:2147). */
+  @media screen and (min-width: 750px) {
+    .lh-cart__dialog {
+      width: 440px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lh-cart__dialog {
+      transition: none;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:lh.cart.name",
+  "tag": "div",
+  "class": "lh-section-cart-drawer"
+}
+{% endschema %}

@@ -1,0 +1,110 @@
+{% comment %}
+  Section contract.
+  Loomhaus announcement bar (PDF 7.1 #1, Figma 1:27 desktop / 1:333 mobile).
+  Each "message" block is one announcement; a decorative ✦ sits between them.
+  Mobile shows only the first message, as in the mobile frame.
+  @example
+  <!-- Header group > Loomhaus announcement bar > add up to 3 message blocks -->
+{% endcomment %}
+<div class="lh-announcement">
+  <div class="lh-announcement__inner lh-container">
+    {%- for block in section.blocks -%}
+      {%- unless forloop.first -%}
+        <span class="lh-announcement__separator" aria-hidden="true">✦</span>
+      {%- endunless -%}
+      <p class="lh-announcement__message" {{ block.shopify_attributes }}>
+        {%- if block.settings.link != blank -%}
+          <a class="lh-link" href="{{ block.settings.link | escape }}">{{ block.settings.text | escape }}</a>
+        {%- else -%}
+          {{ block.settings.text | escape }}
+        {%- endif -%}
+      </p>
+    {%- endfor -%}
+  </div>
+</div>
+
+{% stylesheet %}
+  .lh-announcement {
+    background-color: var(--lh-color-ink);
+    color: var(--lh-color-white);
+    font-family: var(--lh-font-body);
+    font-weight: 500;
+    font-size: 12px;
+    line-height: normal;
+  }
+
+  .lh-announcement__inner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 40px;
+    padding-block: 9px;
+  }
+
+  .lh-announcement__message {
+    margin: 0;
+    text-align: center;
+  }
+
+  .lh-announcement__separator {
+    color: var(--lh-color-secondary);
+  }
+
+  /* Mobile frame 1:333 shows the first message only. */
+  .lh-announcement__separator,
+  .lh-announcement__message:not(:first-child) {
+    display: none;
+  }
+
+  @media screen and (min-width: 750px) {
+    .lh-announcement {
+      font-size: 13px;
+    }
+
+    .lh-announcement__inner {
+      padding-block: 10px;
+    }
+
+    .lh-announcement__separator,
+    .lh-announcement__message:not(:first-child) {
+      display: block;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:lh.announcement.name",
+  "tag": "section",
+  "class": "lh-section-announcement",
+  "max_blocks": 3,
+  "blocks": [
+    {
+      "type": "message",
+      "name": "t:lh.announcement.message",
+      "settings": [
+        {
+          "type": "text",
+          "id": "text",
+          "label": "t:lh.common.text",
+          "default": "Free shipping on orders over ₹999"
+        },
+        {
+          "type": "url",
+          "id": "link",
+          "label": "t:lh.common.link"
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:lh.announcement.name",
+      "blocks": [
+        { "type": "message", "settings": { "text": "Free shipping on orders over ₹999" } },
+        { "type": "message", "settings": { "text": "Use code LOOM10 for 10% off your first order" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

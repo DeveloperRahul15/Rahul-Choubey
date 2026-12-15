@@ -9,6 +9,9 @@
  */
 {
   "current": {
+    "lh_auto_add_product": "dark-winter-jacket",
+    "lh_auto_add_color": "Black",
+    "lh_auto_add_size": "M",
     "logo_height": 36,
     "logo_height_mobile": 28,
     "page_background_color": "{{ settings.color_palette.background }}",

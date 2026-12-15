@@ -1,0 +1,36 @@
+{% doc %}
+  Variant data for assets/lh-product-form.js, as JSON inside <script>.
+  Everything that depends on the variant is formatted here in Liquid (money format,
+  "SAVE X%", "Get it for …" per offer, ribbon), so JS only swaps text and never
+  re-implements price maths or currency formatting.
+
+  @param {object} product - Product whose variants are listed
+
+  @example
+  {% render 'lh-product-data', product: product %}
+{% enddoc %}
+{%- assign offers = product.metafields.custom.offers.value -%}
+<script type="application/json" data-lh-product-data>
+  [
+    {%- for variant in product.variants -%}
+      {%- capture save_label -%}{% render 'lh-save-label', variant: variant %}{%- endcapture -%}
+      {
+        "id": {{ variant.id }},
+        "available": {{ variant.available | json }},
+        "options": {{ variant.options | json }},
+        "price": {{ variant.price | money | json }},
+        "compare": {% if save_label != blank %}{{ variant.compare_at_price | money | json }}{% else %}null{% endif %},
+        "save": {% if save_label != blank %}{{ save_label | json }}{% else %}null{% endif %},
+        "ribbon": {{ variant.metafields.custom.ribbon.value | json }},
+        "mediaId": {{ variant.featured_media.id | json }},
+        "image": {% if variant.featured_image != blank %}{{ variant.featured_image | image_url: width: 720 | json }}{% else %}null{% endif %},
+        "offers": [
+          {%- for offer in offers -%}
+            {%- capture offer_price -%}{% render 'lh-offer-price', variant: variant, offer: offer %}{%- endcapture -%}
+            {{ offer_price | json }}{% unless forloop.last %},{% endunless %}
+          {%- endfor -%}
+        ]
+      }{% unless forloop.last %},{% endunless %}
+    {%- endfor -%}
+  ]
+</script>

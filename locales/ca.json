@@ -379,5 +379,53 @@
       "default_title": "Títol per defecte",
       "sticky_add_to_cart": "Barra per afegir ràpidament al carretó"
     }
+  },
+  "lh": {
+    "cart": {
+      "title": {
+        "one": "Your cart ({{ count }})",
+        "other": "Your cart ({{ count }})"
+      },
+      "open": "Cart",
+      "items_suffix": "items",
+      "close": "Close cart",
+      "updated": "Cart updated.",
+      "auto_added": "Auto-added",
+      "auto_added_note": "Added automatically with your {{ color }} {{ size }} item. Quantity is fixed at 1.",
+      "quantity_for": "Quantity for {{ title }}",
+      "remove": "Remove",
+      "remove_item": "Remove {{ title }}",
+      "subtotal": "Subtotal",
+      "taxes_included": "Taxes included. Shipping calculated at checkout.",
+      "taxes_excluded": "Taxes and shipping calculated at checkout.",
+      "checkout": "Checkout",
+      "empty": "Your cart is empty.",
+      "continue": "Continue shopping"
+    },
+    "product": {
+      "add_to_cart": "Add to cart",
+      "buy_now": "Buy it now",
+      "sold_out": "Sold out",
+      "save": "Save {{ percent }}%",
+      "offer_price": "Get it for {{ price }}",
+      "copy_code": "Copy code {{ code }}",
+      "copied": "Copied",
+      "copy_failed": "Could not copy. Please copy the code by hand.",
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity",
+      "quantity": "Quantity",
+      "previous_image": "Previous image",
+      "next_image": "Next image",
+      "show_image": "Show image {{ index }} of {{ total }}",
+      "rating": "Rated {{ rating }} out of {{ max }}",
+      "reviews": "({{ total }}+ Reviews)"
+    },
+    "quick_view": {
+      "close": "Close quick view",
+      "choose": "Choose your {{ option }}"
+    },
+    "shop_the_look": {
+      "hotspot": "Quick view: {{ title }}"
+    }
   }
 }

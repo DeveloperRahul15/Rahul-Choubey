@@ -1,0 +1,187 @@
+{% comment %}
+  Section contract.
+  Loomhaus header (PDF 7.1 #2–#5, Figma 1:31 desktop / 1:335 mobile):
+  logo, header text, header button and cart icon with count badge.
+  The cart link opens the lh-cart-drawer dialog (assets/lh-cart-drawer.js listens
+  for [data-lh-cart-open]); without JavaScript it still goes to the cart page.
+  The count is kept in sync by lh-cart-drawer.js after every cart change.
+  @example
+  <!-- Header group > Loomhaus header -->
+{% endcomment %}
+{%- assign brand_name = section.settings.brand_name | default: shop.name -%}
+<header class="lh-header">
+  <div class="lh-header__inner lh-container">
+    <a class="lh-header__logo lh-link lh-display" href="{{ routes.root_url }}">
+      {%- if section.settings.logo != blank -%}
+        {{
+          section.settings.logo
+          | image_url: width: 524
+          | image_tag: class: 'lh-header__logo-image', widths: '262, 524', sizes: '262px', alt: brand_name
+        }}
+      {%- else -%}
+        {{ brand_name | escape }}
+      {%- endif -%}
+    </a>
+
+    {%- if section.settings.text != blank -%}
+      <p class="lh-header__text">{{ section.settings.text | escape }}</p>
+    {%- endif -%}
+
+    <div class="lh-header__actions">
+      {%- if section.settings.button_label != blank -%}
+        <a class="lh-header__button lh-btn lh-btn--secondary" href="{{ section.settings.button_link | default: routes.all_products_collection_url | escape }}">
+          {{- section.settings.button_label | escape -}}
+          {%- render 'lh-icon', icon: 'arrow-right', class: 'lh-btn__icon' -%}
+        </a>
+      {%- endif -%}
+
+      <a
+        class="lh-header__cart lh-icon-btn"
+        href="{{ routes.cart_url }}"
+        data-lh-cart-open
+        aria-haspopup="dialog"
+        aria-controls="LhCartDrawer"
+      >
+        {%- render 'lh-icon', icon: 'cart', class: 'lh-header__cart-icon' -%}
+        <span class="lh-visually-hidden">{{ 'lh.cart.open' | t }}</span>
+        <span class="lh-header__count" data-lh-cart-count {% if cart.item_count == 0 %}hidden{% endif %}>
+          {{- cart.item_count -}}
+        </span>
+        <span class="lh-visually-hidden">{{ 'lh.cart.items_suffix' | t }}</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+{% stylesheet %}
+  .lh-header {
+    background-color: var(--lh-color-page);
+    border-block-end: 1px solid var(--lh-color-border);
+    font-family: var(--lh-font-body);
+    color: var(--lh-color-ink);
+  }
+
+  .lh-header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding-block: 14px;
+  }
+
+  .lh-header__logo {
+    font-size: 24px;
+  }
+
+  .lh-header__logo-image {
+    width: auto;
+    max-height: 36px;
+  }
+
+  .lh-header__text,
+  .lh-header__button {
+    display: none;
+  }
+
+  .lh-header__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 24px;
+  }
+
+  /* Figma "Cart icon + count": 32×30 box, 24px bag at top 6, 18px badge at left 14. */
+  .lh-header__cart {
+    position: relative;
+    width: 32px;
+    height: 30px;
+    align-items: flex-end;
+    justify-content: flex-start;
+  }
+
+  .lh-header__count {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 14px;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background-color: var(--lh-color-accent);
+    color: var(--lh-color-white);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .lh-header__count[hidden] {
+    display: none;
+  }
+
+  @media screen and (min-width: 990px) {
+    .lh-header__inner {
+      padding-block: 20px;
+    }
+
+    .lh-header__logo {
+      flex: 0 1 262px;
+      font-size: 30px;
+    }
+
+    .lh-header__text {
+      display: block;
+      margin: 0;
+      font-size: 15px;
+      text-align: center;
+    }
+
+    .lh-header__button {
+      display: inline-flex;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:lh.header.name",
+  "tag": "div",
+  "class": "lh-section-header",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "logo",
+      "label": "t:lh.header.logo",
+      "info": "t:lh.header.logo_info"
+    },
+    {
+      "type": "text",
+      "id": "brand_name",
+      "label": "t:lh.footer.brand_name",
+      "info": "t:lh.footer.brand_name_info"
+    },
+    {
+      "type": "text",
+      "id": "text",
+      "label": "t:lh.header.text",
+      "default": "Clothes made to be worn for years, not seasons."
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "t:lh.common.button_label",
+      "default": "Shop the drop"
+    },
+    {
+      "type": "url",
+      "id": "button_link",
+      "label": "t:lh.common.button_link"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:lh.header.name"
+    }
+  ]
+}
+{% endschema %}

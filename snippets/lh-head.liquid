@@ -1,0 +1,49 @@
+{% doc %}
+  Loads the Loomhaus foundations shared by every lh-* section: the three Figma
+  font families (self-hosted woff2 in assets/) and assets/lh-base.css
+  (design tokens, container, buttons, focus ring).
+  Rendered once from layout/theme.liquid <head>.
+
+  @example
+  {% render 'lh-head' %}
+{% enddoc %}
+{{ 'lh-cabin-latin.woff2' | asset_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }}
+{{ 'lh-bricolage-latin.woff2' | asset_url | preload_tag: as: 'font', type: 'font/woff2', crossorigin: 'anonymous' }}
+{% # The latin-ext files carry the ₹ sign, so prices never fall back to another font. %}
+<style>
+  @font-face {
+    font-family: 'Loomhaus Cabin';
+    src: url('{{ 'lh-cabin-latin.woff2' | asset_url }}') format('woff2');
+    font-weight: 400 700;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+  }
+  @font-face {
+    font-family: 'Loomhaus Cabin';
+    src: url('{{ 'lh-cabin-latin-ext.woff2' | asset_url }}') format('woff2');
+    font-weight: 400 700;
+    font-display: swap;
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+20A0-20AB, U+20AD-20C4;
+  }
+  @font-face {
+    font-family: 'Loomhaus Bricolage';
+    src: url('{{ 'lh-bricolage-latin.woff2' | asset_url }}') format('woff2');
+    font-weight: 700 800;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'Loomhaus Lilita';
+    src: url('{{ 'lh-lilita-latin.woff2' | asset_url }}') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+    unicode-range: U+0000-00FF, U+2000-206F;
+  }
+  @font-face {
+    font-family: 'Loomhaus Lilita';
+    src: url('{{ 'lh-lilita-latin-ext.woff2' | asset_url }}') format('woff2');
+    font-weight: 400;
+    font-display: swap;
+    unicode-range: U+0100-02FF, U+20A0-20C4;
+  }
+</style>
+{{ 'lh-base.css' | asset_url | stylesheet_tag }}

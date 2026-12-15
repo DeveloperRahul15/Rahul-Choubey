@@ -1,0 +1,17 @@
+{% doc %}
+  Empty quick view <dialog> filled by assets/lh-quick-view.js with the
+  lh-quick-view section. Rendered by the section that shows the hotspots; it renders
+  lh-quick-view-styles so the CSS is on the page before the first open.
+  Desktop: centred popup (Figma 1:253). Mobile: bottom sheet (Figma 1:1939).
+
+  @example
+  {% render 'lh-quick-view-dialog' %}
+{% enddoc %}
+{% render 'lh-quick-view-styles' %}
+<dialog class="lh-qv" aria-labelledby="LhQuickViewTitle" data-lh-qv-dialog>
+  <span class="lh-qv__handle" aria-hidden="true"></span>
+  <div data-lh-qv-body></div>
+</dialog>
+
+<script src="{{ 'lh-product-form.js' | asset_url }}" defer="defer"></script>
+<script src="{{ 'lh-quick-view.js' | asset_url }}" defer="defer"></script>

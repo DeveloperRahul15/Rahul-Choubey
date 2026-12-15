@@ -1,0 +1,122 @@
+{% comment %}
+  Section contract.
+  Loomhaus quick view content (PDF 7.3, Figma 1:253 desktop / 1:1939 mobile sheet).
+  Never placed on a template: assets/lh-quick-view.js fetches it for one product with
+  /products/<handle>?section_id=lh-quick-view and moves [data-lh-qv-content] into the
+  dialog rendered by snippets/lh-quick-view-dialog.liquid. CSS: snippets/lh-quick-view-styles.liquid.
+  The colour option is the one linked to swatches (radios); other options are a
+  required <select> with "Choose your size". Variant logic: assets/lh-product-form.js.
+  @example
+  <!-- GET /products/navy-sport-jacket?section_id=lh-quick-view -->
+{% endcomment %}
+{%- assign current_variant = product.selected_or_first_available_variant -%}
+{% render 'lh-quick-view-styles' %}
+<div class="lh-qv__content" data-lh-qv-content>
+  <lh-product-form class="lh-qv__layout">
+    {% render 'lh-product-data', product: product %}
+
+    <div class="lh-qv__media">
+      {%- assign image = current_variant.featured_image | default: product.featured_image -%}
+      {%- if image != blank -%}
+        {{
+          image
+          | image_url: width: 720
+          | image_tag:
+            class: 'lh-qv__image',
+            widths: '240, 480, 720',
+            sizes: '(min-width: 750px) 240px, calc(100vw - 40px)',
+            alt: product.title
+        }}
+      {%- endif -%}
+    </div>
+
+    <div class="lh-qv__details">
+      <div class="lh-qv__title-row">
+        <div class="lh-qv__title-group">
+          <h2 id="LhQuickViewTitle" class="lh-qv__title lh-display">{{ product.title | escape }}</h2>
+          <p class="lh-qv__price" data-lh-price>{{ current_variant.price | money }}</p>
+        </div>
+        <button type="button" class="lh-icon-btn" data-lh-qv-close aria-label="{{ 'lh.quick_view.close' | t }}">
+          {%- render 'lh-icon', icon: 'close' -%}
+        </button>
+      </div>
+
+      {%- if product.description != blank -%}
+        <div class="lh-qv__description">{{ product.description }}</div>
+      {%- endif -%}
+
+      <form class="lh-qv__form">
+        <input type="hidden" name="id" value="">
+
+        {%- comment -%} Figma order: colour (swatch) options first, then the rest. {%- endcomment -%}
+        {%- for pass in (1..2) -%}
+        {%- for option in product.options_with_values -%}
+          {%- if option.values.first.swatch != blank and pass == 1 -%}
+            <fieldset class="lh-qv__fieldset">
+              <legend class="lh-qv__label">{{ option.name | escape }}</legend>
+              <div class="lh-qv__colors">
+                {%- for value in option.values -%}
+                  <label class="lh-qv__color lh-focus-within">
+                    <input
+                      class="lh-visually-hidden"
+                      type="radio"
+                      name="lh-qv-{{ option.name | handleize }}"
+                      value="{{ value | escape }}"
+                      data-lh-option-index="{{ option.position | minus: 1 }}"
+                      {% if value.selected %}
+                        checked
+                      {% endif %}
+                    >
+                    <span class="lh-qv__dot" style="--lh-swatch: {{ value.swatch.color }};"></span>
+                    {{ value | escape }}
+                  </label>
+                {%- endfor -%}
+              </div>
+            </fieldset>
+          {%- elsif option.values.first.swatch == blank and pass == 2 -%}
+            {%- assign option_name = option.name | downcase -%}
+            <div class="lh-qv__field">
+              <label class="lh-qv__label" for="LhQuickView-{{ option.name | handleize }}">{{ option.name | escape }}</label>
+              <div class="lh-qv__select-wrap" data-lh-availability="{{ option.position | minus: 1 }}" data-sold-out-text="{{ 'lh.product.sold_out' | t }}">
+                <select
+                  id="LhQuickView-{{ option.name | handleize }}"
+                  class="lh-qv__select"
+                  data-lh-option-index="{{ option.position | minus: 1 }}"
+                  required
+                >
+                  <option value="" disabled selected>
+                    {{- 'lh.quick_view.choose' | t: option: option_name -}}
+                  </option>
+                  {%- for value in option.values -%}
+                    <option value="{{ value | escape }}">{{ value | escape }}</option>
+                  {%- endfor -%}
+                </select>
+                {%- render 'lh-icon', icon: 'chevron-down', class: 'lh-qv__chevron' -%}
+              </div>
+            </div>
+          {%- endif -%}
+        {%- endfor -%}
+        {%- endfor -%}
+
+        <button
+          type="submit"
+          class="lh-btn lh-btn--primary lh-btn--square lh-btn--block"
+          data-lh-submit
+          data-add-text="{{ 'lh.product.add_to_cart' | t }}"
+          data-sold-out-text="{{ 'lh.product.sold_out' | t }}"
+        >
+          <span data-lh-submit-text>{{ 'lh.product.add_to_cart' | t }}</span>
+          {%- render 'lh-icon', icon: 'arrow-right', class: 'lh-btn__icon' -%}
+        </button>
+        <p class="lh-qv__error" data-lh-error role="alert" hidden></p>
+      </form>
+    </div>
+  </lh-product-form>
+</div>
+
+{% schema %}
+{
+  "name": "t:lh.quick_view.name",
+  "tag": "div"
+}
+{% endschema %}

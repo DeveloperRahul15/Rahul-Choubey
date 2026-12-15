@@ -1,0 +1,1014 @@
+{% comment %}
+  Section contract.
+  Loomhaus featured product (PDF 7.4, Figma 1:130 desktop / 1:411 mobile).
+  Data model (all editable in Admin, nothing hard-coded here):
+  - badge          product metafield custom.badge
+  - rating         standard metafields reviews.rating / reviews.rating_count
+  - price          variant price + compare_at_price; "SAVE X%" worked out in Liquid (snippets/lh-save-label)
+  - highlight box  product metafield custom.highlight -> metaobject `highlight`
+  - colour swatch  Color option linked to the shopify.color-pattern metaobject (value.swatch.color)
+  - ribbons        variant metafield custom.ribbon
+  - offer cards    product metafield custom.offers -> list of metaobject `offer`;
+                   "Get it for" from the selected variant price (snippets/lh-offer-price)
+  Variant change without reload: assets/lh-product-form.js. Gallery + copy code:
+  assets/lh-featured-product.js. Buy it now = cart permalink /cart/<variant>:<qty>.
+  @example
+  <!-- Home page > Loomhaus featured product > pick Classic Varsity Top -->
+{% endcomment %}
+{%- liquid
+  assign featured = section.settings.product
+  assign current_variant = featured.selected_or_first_available_variant
+  assign offers = featured.metafields.custom.offers.value
+  assign highlight = featured.metafields.custom.highlight.value
+  assign rating = featured.metafields.reviews.rating.value
+  assign rating_count = featured.metafields.reviews.rating_count.value
+
+  # 1240 -> "1,240" (Liquid has no number-grouping filter).
+  if rating_count >= 1000
+    assign thousands = rating_count | divided_by: 1000
+    assign remainder = rating_count | modulo: 1000 | prepend: '00' | slice: -3, 3
+    assign rating_count_label = thousands | append: ',' | append: remainder
+  else
+    assign rating_count_label = rating_count
+  endif
+
+  capture save_label
+    render 'lh-save-label', variant: current_variant
+  endcapture
+-%}
+{%- if featured != blank -%}
+  <lh-featured-product class="lh-featured lh-section" data-start-media-id="{{ current_variant.featured_media.id }}">
+    <div class="lh-featured__inner lh-container">
+      <div class="lh-gallery">
+        <div class="lh-gallery__main">
+          <ul class="lh-gallery__track" role="list" data-lh-gallery-track>
+            {%- for media in featured.media -%}
+              <li class="lh-gallery__slide" data-media-id="{{ media.id }}">
+                {{
+                  media.preview_image
+                  | image_url: width: 1240
+                  | image_tag:
+                    class: 'lh-gallery__image',
+                    widths: '360, 620, 940, 1240',
+                    sizes: '(min-width: 990px) 620px, 100vw',
+                    loading: 'lazy',
+                    alt: media.alt | default: featured.title
+                }}
+              </li>
+            {%- endfor -%}
+          </ul>
+
+          {%- if featured.media.size > 1 -%}
+            <button type="button" class="lh-gallery__arrow lh-gallery__arrow--prev lh-icon-btn" data-lh-gallery-step="-1" aria-label="{{ 'lh.product.previous_image' | t }}">
+              {%- render 'lh-icon', icon: 'chevron-left' -%}
+            </button>
+            <button type="button" class="lh-gallery__arrow lh-gallery__arrow--next lh-icon-btn" data-lh-gallery-step="1" aria-label="{{ 'lh.product.next_image' | t }}">
+              {%- render 'lh-icon', icon: 'chevron-right' -%}
+            </button>
+          {%- endif -%}
+        </div>
+
+        {%- if featured.media.size > 1 -%}
+          <ul class="lh-gallery__thumbs" role="list">
+            {%- for media in featured.media -%}
+              <li>
+                <button
+                  type="button"
+                  class="lh-gallery__thumb lh-focus-ring"
+                  data-lh-gallery-index="{{ forloop.index0 }}"
+                  aria-label="{{ 'lh.product.show_image' | t: index: forloop.index, total: forloop.length }}"
+                  {% if forloop.first %}
+                    aria-current="true"
+                  {% endif %}
+                >
+                  {{
+                    media.preview_image
+                    | image_url: width: 168, height: 168, crop: 'center'
+                    | image_tag: class: 'lh-gallery__thumb-image', width: 84, height: 84, alt: '', loading: 'lazy'
+                  }}
+                </button>
+              </li>
+            {%- endfor -%}
+          </ul>
+          <div class="lh-gallery__dots" aria-hidden="true">
+            {%- for media in featured.media -%}
+              <span class="lh-gallery__dot" data-lh-gallery-dot {% if forloop.first %}data-active{% endif %}></span>
+            {%- endfor -%}
+          </div>
+        {%- endif -%}
+      </div>
+
+      <lh-product-form class="lh-featured__info">
+        {% render 'lh-product-data', product: featured %}
+
+        <div class="lh-featured__meta">
+          {%- if featured.metafields.custom.badge != blank -%}
+            <p class="lh-featured__badge">{{ featured.metafields.custom.badge.value | escape }}</p>
+          {%- endif -%}
+          {%- if rating != blank -%}
+            <p class="lh-featured__rating">
+              {%- render 'lh-icon', icon: 'star', class: 'lh-featured__star' -%}
+              <span class="lh-visually-hidden">{{ 'lh.product.rating' | t: rating: rating.rating, max: rating.scale_max }}</span>
+              <span class="lh-featured__rating-value" aria-hidden="true">{{ rating.rating }}</span>
+              {%- if rating_count != blank -%}
+                <span class="lh-featured__rating-count">{{ 'lh.product.reviews' | t: total: rating_count_label }}</span>
+              {%- endif -%}
+            </p>
+          {%- endif -%}
+        </div>
+
+        <h2 class="lh-featured__title lh-display">{{ featured.title | escape }}</h2>
+
+        <div class="lh-featured__price-block">
+          <p class="lh-featured__price-row">
+            <span class="lh-featured__price" data-lh-price>{{ current_variant.price | money }}</span>
+            <s class="lh-featured__compare" data-lh-compare {% if save_label == blank %}hidden{% endif %}>
+              {{- current_variant.compare_at_price | money -}}
+            </s>
+            <span class="lh-featured__save" data-lh-save {% if save_label == blank %}hidden{% endif %}>
+              {{- save_label -}}
+            </span>
+          </p>
+          {%- if section.settings.price_note != blank -%}
+            <p class="lh-featured__price-note">{{ section.settings.price_note | escape }}</p>
+          {%- endif -%}
+        </div>
+
+        {%- if highlight != blank -%}
+          <div class="lh-featured__highlight">
+            {%- render 'lh-icon', icon: 'check-circle', class: 'lh-featured__highlight-icon' -%}
+            <div class="lh-featured__highlight-text">
+              <p class="lh-featured__highlight-title">{{ highlight.title.value | escape }}</p>
+              {%- if highlight.text != blank or highlight.link_label != blank -%}
+                <p class="lh-featured__highlight-body">
+                  {{ highlight.text.value | escape }}
+                  {% if highlight.link != blank -%}
+                    <a class="lh-featured__highlight-link" href="{{ highlight.link.value | escape }}">
+                      {{- highlight.link_label.value | escape -}}
+                    </a>
+                  {%- else -%}
+                    {{ highlight.link_label.value | escape }}
+                  {%- endif %}
+                </p>
+              {%- endif -%}
+            </div>
+          </div>
+        {%- endif -%}
+
+        <form class="lh-featured__form">
+          <input type="hidden" name="id" value="{{ current_variant.id }}">
+
+          {%- for option in featured.options_with_values -%}
+            {%- assign option_index = option.position | minus: 1 -%}
+            {%- if option.values.first.swatch != blank -%}
+              <fieldset class="lh-featured__option">
+                <legend class="lh-featured__option-label">
+                  {{- option.name | escape }}: <span data-lh-option-value="{{ option_index }}">{{ option.selected_value | escape }}</span>
+                </legend>
+                <div class="lh-featured__swatches">
+                  {%- for value in option.values -%}
+                    <label class="lh-swatch lh-focus-within" style="--lh-swatch: {{ value.swatch.color }};">
+                      <input
+                        class="lh-visually-hidden"
+                        type="radio"
+                        name="lh-featured-{{ section.id }}-{{ option_index }}"
+                        value="{{ value | escape }}"
+                        data-lh-option-index="{{ option_index }}"
+                        {% if value.selected %}
+                          checked
+                        {% endif %}
+                      >
+                      <span class="lh-swatch__fill"></span>
+                      <span class="lh-visually-hidden">{{ value | escape }}</span>
+                    </label>
+                  {%- endfor -%}
+                </div>
+              </fieldset>
+            {%- else -%}
+              <fieldset
+                class="lh-featured__option"
+                data-lh-availability="{{ option_index }}"
+                data-sold-out-text="{{ 'lh.product.sold_out' | t }}"
+              >
+                <legend class="lh-featured__option-label">
+                  {{- section.settings.size_label | default: option.name | escape -}}
+                </legend>
+                <div class="lh-featured__pills">
+                  {%- for value in option.values -%}
+                    {%- liquid
+                      # Ribbon of the variant with this value + the currently selected other options.
+                      assign ribbon = nil
+                      for variant in featured.variants
+                        if variant.options[option_index] == value.name
+                          assign matches = true
+                          for other in variant.options
+                            if forloop.index0 != option_index and other != current_variant.options[forloop.index0]
+                              assign matches = false
+                            endif
+                          endfor
+                          if matches
+                            assign ribbon = variant.metafields.custom.ribbon.value
+                          endif
+                        endif
+                      endfor
+                    -%}
+                    <label class="lh-pill lh-focus-within">
+                      <input
+                        class="lh-visually-hidden"
+                        type="radio"
+                        name="lh-featured-{{ section.id }}-{{ option_index }}"
+                        value="{{ value | escape }}"
+                        data-lh-option-index="{{ option_index }}"
+                        {% if value.selected %}
+                          checked
+                        {% endif %}
+                        {% unless value.available %}
+                          disabled
+                        {% endunless %}
+                      >
+                      <span class="lh-pill__text">{{ value | escape }}</span>
+                      <span class="lh-visually-hidden" data-lh-sold-out {% if value.available %}hidden{% endif %}>
+                        {{- 'lh.product.sold_out' | t -}}
+                      </span>
+                      <span
+                        class="lh-pill__ribbon"
+                        data-lh-ribbon="{{ value | escape }}"
+                        data-lh-ribbon-index="{{ option_index }}"
+                        {% if ribbon == blank %}
+                          hidden
+                        {% endif %}
+                      >
+                        {{- ribbon | escape -}}
+                      </span>
+                    </label>
+                  {%- endfor -%}
+                </div>
+              </fieldset>
+            {%- endif -%}
+          {%- endfor -%}
+
+          <div class="lh-featured__buy">
+            <div class="lh-featured__buy-row">
+              <div class="lh-quantity" role="group" aria-label="{{ 'lh.product.quantity' | t }}">
+                <input type="hidden" name="quantity" value="1" data-lh-quantity>
+                <button type="button" class="lh-quantity__btn lh-icon-btn" data-lh-qty-step="-1" aria-label="{{ 'lh.product.decrease' | t }}" disabled>
+                  −
+                </button>
+                <span class="lh-quantity__value" data-lh-quantity-display aria-live="polite">01</span>
+                <button type="button" class="lh-quantity__btn lh-icon-btn" data-lh-qty-step="1" aria-label="{{ 'lh.product.increase' | t }}">
+                  +
+                </button>
+              </div>
+              <button
+                type="submit"
+                class="lh-featured__add lh-btn lh-btn--primary lh-btn--square"
+                data-lh-submit
+                data-add-text="{{ 'lh.product.add_to_cart' | t }}"
+                data-sold-out-text="{{ 'lh.product.sold_out' | t }}"
+                {% unless current_variant.available %}
+                  disabled
+                {% endunless %}
+              >
+                <span data-lh-submit-text>
+                  {%- if current_variant.available -%}
+                    {{ 'lh.product.add_to_cart' | t }}
+                  {%- else -%}
+                    {{ 'lh.product.sold_out' | t }}
+                  {%- endif -%}
+                </span>
+                {%- render 'lh-icon', icon: 'arrow-right', class: 'lh-btn__icon' -%}
+              </button>
+            </div>
+            <a
+              class="lh-btn lh-btn--outline lh-btn--square lh-btn--block"
+              href="{{ routes.cart_url }}/{{ current_variant.id }}:1"
+              data-lh-buy-now
+            >
+              {{- 'lh.product.buy_now' | t -}}
+            </a>
+            <p class="lh-featured__error" data-lh-error role="alert" hidden></p>
+          </div>
+        </form>
+
+        {%- if offers != blank -%}
+          <ul class="lh-featured__offers" role="list">
+            {%- for offer in offers -%}
+              <li class="lh-offer">
+                {%- render 'lh-icon', icon: 'percent', class: 'lh-offer__icon' -%}
+                <div class="lh-offer__text">
+                  <p class="lh-offer__price" data-lh-offer-price="{{ forloop.index0 }}">
+                    {%- render 'lh-offer-price', variant: current_variant, offer: offer -%}
+                  </p>
+                  <p class="lh-offer__description">{{ offer.description.value | escape }}</p>
+                </div>
+                <button
+                  type="button"
+                  class="lh-offer__copy lh-icon-btn"
+                  data-lh-copy="{{ offer.code.value | escape }}"
+                  aria-label="{{ 'lh.product.copy_code' | t: code: offer.code.value }}"
+                >
+                  <span class="lh-offer__copy-icon">{%- render 'lh-icon', icon: 'copy' -%}</span>
+                  <span class="lh-offer__copied" hidden>{{ 'lh.product.copied' | t }}</span>
+                </button>
+              </li>
+            {%- endfor -%}
+          </ul>
+          <p
+            class="lh-visually-hidden"
+            role="status"
+            data-lh-copy-status
+            data-failed-text="{{ 'lh.product.copy_failed' | t }}"
+          ></p>
+        {%- endif -%}
+      </lh-product-form>
+    </div>
+  </lh-featured-product>
+
+  <script src="{{ 'lh-product-form.js' | asset_url }}" defer="defer"></script>
+  <script src="{{ 'lh-featured-product.js' | asset_url }}" defer="defer"></script>
+{%- endif -%}
+
+{% stylesheet %}
+  .lh-featured__inner {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-block: 40px 48px;
+  }
+
+  /* Gallery: one scroll-snap track for both breakpoints (swipe on mobile, arrows/thumbs on desktop). */
+  .lh-gallery {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .lh-gallery__main {
+    position: relative;
+  }
+
+  .lh-gallery__track {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    border-radius: 14px;
+  }
+
+  .lh-gallery__track::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lh-gallery__slide {
+    flex: 0 0 100%;
+    aspect-ratio: 1;
+    scroll-snap-align: start;
+    background-color: var(--lh-color-secondary);
+  }
+
+  .lh-gallery__image {
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .lh-gallery__arrow,
+  .lh-gallery__thumbs {
+    display: none;
+  }
+
+  .lh-gallery__dots {
+    display: flex;
+    gap: 6px;
+  }
+
+  .lh-gallery__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background-color: var(--lh-color-border);
+    transition: width var(--lh-duration) var(--lh-ease);
+  }
+
+  .lh-gallery__dot[data-active] {
+    width: 18px;
+    background-color: var(--lh-color-ink);
+  }
+
+  .lh-featured__info {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .lh-featured__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .lh-featured__badge {
+    margin: 0;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background-color: var(--lh-color-accent);
+    color: var(--lh-color-white);
+    font-family: var(--lh-font-label);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+
+  .lh-featured__rating {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .lh-featured__star {
+    width: 13px;
+    height: 13px;
+  }
+
+  .lh-featured__rating-count {
+    font-weight: 400;
+    color: var(--lh-color-muted);
+  }
+
+  .lh-featured__title {
+    font-size: 32px;
+    letter-spacing: -0.01em;
+  }
+
+  .lh-featured__price-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .lh-featured__price-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+  }
+
+  .lh-featured__price {
+    font-size: 24px;
+    font-weight: 600;
+  }
+
+  .lh-featured__compare {
+    font-size: 16px;
+    color: var(--lh-color-muted);
+  }
+
+  .lh-featured__save {
+    padding: 3px 8px;
+    border-radius: 6px;
+    background-color: var(--lh-color-sale);
+    color: var(--lh-color-white);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .lh-featured__compare[hidden],
+  .lh-featured__save[hidden] {
+    display: none;
+  }
+
+  /* The mobile frame has no tax note under the price. */
+  .lh-featured__price-note {
+    display: none;
+    margin: 0;
+    font-size: 13px;
+    color: var(--lh-color-muted);
+  }
+
+  .lh-featured__highlight {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--lh-color-accent);
+    border-radius: 10px;
+    background-color: var(--lh-color-secondary);
+  }
+
+  .lh-featured__highlight-icon {
+    flex: none;
+    width: 28px;
+    height: 28px;
+  }
+
+  .lh-featured__highlight-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .lh-featured__highlight-title,
+  .lh-featured__highlight-body {
+    margin: 0;
+  }
+
+  .lh-featured__highlight-title {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .lh-featured__highlight-body {
+    font-size: 12px;
+    color: var(--lh-color-muted);
+  }
+
+  .lh-featured__highlight-link {
+    color: inherit;
+    text-decoration: underline;
+  }
+
+  .lh-featured__form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .lh-featured__option {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .lh-featured__option-label {
+    padding: 0;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  /* Colour swatch states: states board 1:2238 (default 36px, hover/selected 39px ring). */
+  .lh-featured__swatches {
+    display: flex;
+    gap: 8px;
+  }
+
+  .lh-swatch {
+    display: grid;
+    place-items: center;
+    width: 39px;
+    height: 39px;
+    border: 1.5px solid transparent;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .lh-swatch__fill {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--lh-color-border);
+    border-radius: 50%;
+    background-color: var(--lh-swatch);
+  }
+
+  .lh-swatch:has(:checked) {
+    border-color: var(--lh-color-ink);
+  }
+
+  .lh-swatch:has(:checked) .lh-swatch__fill {
+    width: 30px;
+    height: 30px;
+  }
+
+  @media (hover: hover) {
+    .lh-swatch:not(:has(:checked)):hover {
+      border-color: var(--lh-color-border);
+    }
+
+    .lh-swatch:not(:has(:checked)):hover .lh-swatch__fill {
+      width: 31px;
+      height: 31px;
+    }
+  }
+
+  /* Size pill states: states board 1:2219. */
+  .lh-featured__pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-block-start: 12px;
+  }
+
+  .lh-pill {
+    --lh-pill-width: 78px;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: var(--lh-pill-width);
+    height: 42px;
+    border: 1.5px solid transparent;
+    border-radius: 999px;
+    background-color: var(--lh-color-secondary);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .lh-pill:has(:checked) {
+    background-color: var(--lh-color-ink);
+    color: var(--lh-color-white);
+  }
+
+  .lh-pill:has(:disabled) {
+    opacity: 0.45;
+    text-decoration: line-through;
+    cursor: not-allowed;
+  }
+
+  @media (hover: hover) {
+    .lh-pill:not(:has(:checked, :disabled)):hover {
+      border-color: var(--lh-color-ink);
+    }
+  }
+
+  .lh-pill__ribbon {
+    position: absolute;
+    inset-block-start: -9px;
+    inset-inline-start: 50%;
+    padding: 2px 5px;
+    border-radius: 3px;
+    background-color: var(--lh-color-accent);
+    color: var(--lh-color-white);
+    font-family: var(--lh-font-label);
+    font-size: 10.5px;
+    font-weight: 400;
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+
+  .lh-pill__ribbon[hidden] {
+    display: none;
+  }
+
+  .lh-featured__buy {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .lh-featured__buy-row {
+    display: flex;
+    gap: 16px;
+  }
+
+  /* Quantity selector: states board 1:2280 (minus disabled at 1). */
+  .lh-quantity {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 8px;
+    border: 1px solid var(--lh-color-ink);
+    border-radius: 8px;
+    font-weight: 500;
+  }
+
+  .lh-quantity__btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background-color: var(--lh-color-secondary);
+    font-family: var(--lh-font-body);
+    font-size: 20px;
+  }
+
+  .lh-quantity__btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
+
+  .lh-quantity__value {
+    min-width: 2ch;
+    font-size: 16px;
+    text-align: center;
+  }
+
+  .lh-featured__add {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .lh-featured__error {
+    margin: 0;
+    font-size: 13px;
+    color: var(--lh-color-sale);
+  }
+
+  .lh-featured__offers {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .lh-offer {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 10px 14px;
+    border: 1px dashed var(--lh-color-muted);
+    border-radius: 10px;
+    background-color: var(--lh-color-secondary);
+  }
+
+  .lh-offer__icon {
+    flex: none;
+    width: 24px;
+    height: 24px;
+  }
+
+  .lh-offer__text {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .lh-offer__price,
+  .lh-offer__description {
+    margin: 0;
+  }
+
+  .lh-offer__price {
+    font-family: var(--lh-font-label);
+    font-size: 15px;
+  }
+
+  .lh-offer__description {
+    font-size: 12px;
+    color: var(--lh-color-muted);
+  }
+
+  .lh-offer__copied {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--lh-color-accent);
+  }
+
+  .lh-offer__copy-icon[hidden],
+  .lh-offer__copied[hidden] {
+    display: none;
+  }
+
+  @media screen and (min-width: 990px) {
+    .lh-featured__inner {
+      flex-direction: row;
+      align-items: flex-start;
+      gap: 64px;
+      padding-block: 96px;
+    }
+
+    .lh-gallery {
+      flex: 0 0 min(620px, 50%);
+      gap: 16px;
+    }
+
+    .lh-gallery__track {
+      border-radius: 16px;
+    }
+
+    .lh-gallery__arrow {
+      position: absolute;
+      inset-block-start: 50%;
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background-color: var(--lh-color-accent);
+      color: var(--lh-color-white);
+      transform: translateY(-50%);
+    }
+
+    .lh-gallery__arrow--prev {
+      inset-inline-start: 20px;
+    }
+
+    .lh-gallery__arrow--next {
+      inset-inline-end: 20px;
+    }
+
+    /* Figma shows 5 thumbs in the 620px gallery; more images scroll inside that width. */
+    .lh-gallery__thumbs {
+      display: flex;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .lh-gallery__thumbs > li {
+      flex: none;
+    }
+
+    /* The scroller clips outside outlines, so the focus ring sits inside the thumb. */
+    .lh-gallery__thumbs .lh-gallery__thumb:focus-visible {
+      outline-offset: -4px;
+    }
+
+    .lh-gallery__thumb {
+      width: 84px;
+      height: 84px;
+      padding: 0;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      overflow: hidden;
+      background: none;
+      cursor: pointer;
+    }
+
+    .lh-gallery__thumb[aria-current='true'] {
+      border-color: var(--lh-color-ink);
+    }
+
+    .lh-gallery__thumb-image {
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .lh-gallery__dots {
+      display: none;
+    }
+
+    .lh-featured__info {
+      flex: 1 1 0;
+      gap: 20px;
+    }
+
+    .lh-featured__badge {
+      padding: 5px 12px;
+      font-size: 14px;
+    }
+
+    .lh-featured__rating {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .lh-featured__star {
+      width: 18px;
+      height: 18px;
+    }
+
+    .lh-featured__title {
+      font-size: 48px;
+    }
+
+    .lh-featured__price-row {
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .lh-featured__price {
+      font-size: 30px;
+    }
+
+    .lh-featured__compare {
+      font-size: 20px;
+    }
+
+    .lh-featured__save {
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+
+    .lh-featured__price-note {
+      display: block;
+    }
+
+    .lh-featured__highlight {
+      gap: 14px;
+      padding: 14px 18px;
+    }
+
+    .lh-featured__highlight-icon {
+      width: 32px;
+      height: 32px;
+    }
+
+    .lh-featured__highlight-text {
+      gap: 3px;
+    }
+
+    .lh-featured__highlight-title {
+      font-size: 17px;
+    }
+
+    .lh-featured__highlight-body {
+      font-size: 13px;
+    }
+
+    .lh-featured__form {
+      gap: 20px;
+    }
+
+    .lh-featured__option-label {
+      font-size: 13px;
+    }
+
+    .lh-featured__pills {
+      gap: 12px;
+    }
+
+    .lh-pill {
+      --lh-pill-width: 96px;
+      height: 46px;
+      font-size: 16px;
+    }
+
+    .lh-pill__ribbon {
+      padding: 2px 6px;
+      font-size: 11px;
+    }
+
+    .lh-featured__buy {
+      gap: 12px;
+    }
+
+    .lh-featured__offers {
+      flex-direction: row;
+      gap: 16px;
+    }
+
+    .lh-offer {
+      padding: 12px 16px;
+    }
+
+    .lh-offer__icon {
+      width: 26px;
+      height: 26px;
+    }
+
+    .lh-offer__price {
+      font-size: 16px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lh-gallery__dot {
+      transition: none;
+    }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "t:lh.featured.name",
+  "tag": "section",
+  "class": "lh-section-featured",
+  "settings": [
+    {
+      "type": "product",
+      "id": "product",
+      "label": "t:lh.common.product"
+    },
+    {
+      "type": "text",
+      "id": "size_label",
+      "label": "t:lh.featured.size_label",
+      "default": "Select size"
+    },
+    {
+      "type": "text",
+      "id": "price_note",
+      "label": "t:lh.featured.price_note",
+      "default": "MRP inclusive of all taxes"
+    }
+  ],
+  "presets": [
+    {
+      "name": "t:lh.featured.name"
+    }
+  ]
+}
+{% endschema %}

@@ -2117,5 +2117,31 @@
         "default": "equal-width-buttons"
       }
     ]
+  },
+  {
+    "name": "t:lh.settings.cart_group",
+    "settings": [
+      {
+        "type": "paragraph",
+        "content": "t:lh.settings.auto_add_info"
+      },
+      {
+        "type": "product",
+        "id": "lh_auto_add_product",
+        "label": "t:lh.settings.auto_add_product"
+      },
+      {
+        "type": "text",
+        "id": "lh_auto_add_color",
+        "label": "t:lh.settings.auto_add_color",
+        "default": "Black"
+      },
+      {
+        "type": "text",
+        "id": "lh_auto_add_size",
+        "label": "t:lh.settings.auto_add_size",
+        "default": "M"
+      }
+    ]
   }
 ]

@@ -1143,5 +1143,74 @@
     "when_will_order_arrive": "מתי אקבל את ההזמנה שלי?",
     "where_are_products_made": "היכן מיוצרים המוצרים שלכם?",
     "disclosures": "גילוי נאות"
+  },
+  "lh": {
+    "common": {
+      "text": "Text",
+      "link": "Link",
+      "heading": "Heading",
+      "button_label": "Button label",
+      "button_link": "Button link",
+      "product": "Product"
+    },
+    "announcement": {
+      "name": "Loomhaus announcement bar",
+      "message": "Message"
+    },
+    "header": {
+      "name": "Loomhaus header",
+      "logo": "Logo image",
+      "logo_info": "Leave empty to show the store name as text.",
+      "text": "Header text"
+    },
+    "hero": {
+      "name": "Loomhaus hero",
+      "badge": "Badge",
+      "image": "Image",
+      "card_header": "Floating product card",
+      "card_subtitle": "Card subtitle",
+      "stat": "Stat",
+      "stat_value": "Value",
+      "stat_label": "Label"
+    },
+    "marquee": {
+      "name": "Loomhaus marquee",
+      "item": "Item"
+    },
+    "shop_the_look": {
+      "name": "Loomhaus shop the look",
+      "eyebrow": "Small heading",
+      "hint": "Hint text",
+      "tile": "Tile",
+      "image": "Lifestyle image",
+      "image_info": "Optional. Leave empty to use the product's image.",
+      "hotspot_x": "Hotspot position (left to right)",
+      "hotspot_y": "Hotspot position (top to bottom)"
+    },
+    "quick_view": {
+      "name": "Loomhaus quick view"
+    },
+    "featured": {
+      "name": "Loomhaus featured product",
+      "size_label": "Size heading",
+      "price_note": "Text under price"
+    },
+    "cart": {
+      "name": "Loomhaus cart drawer"
+    },
+    "footer": {
+      "name": "Loomhaus footer",
+      "brand_name": "Brand name",
+      "brand_name_info": "Leave empty to use the store name.",
+      "tagline": "Tagline",
+      "menu": "Menu"
+    },
+    "settings": {
+      "cart_group": "Loomhaus cart",
+      "auto_add_info": "When a cart line in the colour and size below is in the cart, the product chosen here is added automatically (full price, quantity 1) and removed again when that line is gone.",
+      "auto_add_product": "Auto-added product",
+      "auto_add_color": "Trigger colour",
+      "auto_add_size": "Trigger size"
+    }
   }
 }
