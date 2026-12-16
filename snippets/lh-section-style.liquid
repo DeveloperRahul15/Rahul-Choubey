@@ -1,0 +1,26 @@
+{% doc %}
+  Inline CSS variables for the Horizon-style "Section layout" and "Padding" settings that
+  every lh-* page section offers (same ids and labels as Horizon's own sections):
+  padding-block-start / padding-block-end (desktop px) and background_color.
+  Each section's CSS uses --lh-pad-top / --lh-pad-bottom directly at its desktop breakpoint
+  and scales them by its Figma mobile ratio below it, so the defaults reproduce Figma exactly.
+  --lh-section-bg is only set when the merchant picks a colour; otherwise the section keeps
+  its Figma background.
+
+  @param {object} settings - The section settings object
+
+  @example
+  <div class="lh-hero lh-section" style="{% render 'lh-section-style', settings: section.settings %}">
+{% enddoc %}
+{%- liquid
+  echo '--lh-pad-top: '
+  echo settings['padding-block-start']
+  echo 'px; --lh-pad-bottom: '
+  echo settings['padding-block-end']
+  echo 'px;'
+  if settings.background_color != blank
+    echo ' --lh-section-bg: '
+    echo settings.background_color
+    echo ';'
+  endif
+-%}

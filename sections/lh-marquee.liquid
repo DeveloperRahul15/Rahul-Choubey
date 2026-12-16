@@ -8,7 +8,7 @@
   @example
   <!-- Home page > Loomhaus marquee > add item blocks -->
 {% endcomment %}
-<div class="lh-marquee">
+<div class="lh-marquee" style="{% render 'lh-section-style', settings: section.settings %}">
   <div class="lh-marquee__track">
     {%- for copy in (1..6) -%}
       <ul class="lh-marquee__list" {% unless forloop.first %}aria-hidden="true"{% endunless %}>
@@ -29,7 +29,7 @@
     --lh-marquee-duration: 40s;
     overflow: hidden;
     padding-inline-start: 14px;
-    background-color: var(--lh-color-accent);
+    background-color: var(--lh-section-bg, var(--lh-color-accent));
     color: var(--lh-color-white);
     font-family: var(--lh-font-body);
     font-weight: 600;
@@ -40,7 +40,7 @@
   .lh-marquee__track {
     display: flex;
     width: max-content;
-    padding-block: 12px;
+    padding-block: calc(var(--lh-pad-top) * 12 / 16) calc(var(--lh-pad-bottom) * 12 / 16);
     animation: lh-marquee-scroll var(--lh-marquee-duration) linear infinite;
   }
 
@@ -69,7 +69,7 @@
     }
 
     .lh-marquee__track {
-      padding-block: 16px;
+      padding-block: var(--lh-pad-top) var(--lh-pad-bottom);
     }
   }
 
@@ -92,6 +92,42 @@
   "tag": "section",
   "class": "lh-section-marquee",
   "max_blocks": 10,
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:content.section_layout"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "t:settings.background_color",
+      "placeholder": "t:settings.default"
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 16
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 16
+    }
+  ],
   "blocks": [
     {
       "type": "item",

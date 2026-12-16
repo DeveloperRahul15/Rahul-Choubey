@@ -37,8 +37,8 @@
   endcapture
 -%}
 {%- if featured != blank -%}
-  <lh-featured-product class="lh-featured lh-section" data-start-media-id="{{ current_variant.featured_media.id }}">
-    <div class="lh-featured__inner lh-container">
+  <lh-featured-product class="lh-featured lh-section" style="{% render 'lh-section-style', settings: section.settings %}" data-start-media-id="{{ current_variant.featured_media.id }}">
+    <div class="lh-featured__inner lh-container{% if section.settings.section_width == 'full-width' %} lh-container--full{% endif %}">
       <div class="lh-gallery">
         <div class="lh-gallery__main">
           <ul class="lh-gallery__track" role="list" data-lh-gallery-track>
@@ -333,7 +333,7 @@
     display: flex;
     flex-direction: column;
     gap: 18px;
-    padding-block: 40px 48px;
+    padding-block: calc(var(--lh-pad-top) * 40 / 96) calc(var(--lh-pad-bottom) * 48 / 96);
   }
 
   /* Gallery: one scroll-snap track for both breakpoints (swipe on mobile, arrows/thumbs on desktop). */
@@ -567,7 +567,11 @@
     gap: 8px;
   }
 
+  /* position: relative keeps the visually hidden radio inside the label. Without it the radio
+     is placed relative to <body>, outside Horizon's .page-wrapper scroller, and focusing it on
+     click scrolls the document into empty space (white screen). */
   .lh-swatch {
+    position: relative;
     display: grid;
     place-items: center;
     width: 39px;
@@ -783,7 +787,7 @@
       flex-direction: row;
       align-items: flex-start;
       gap: 64px;
-      padding-block: 96px;
+      padding-block: var(--lh-pad-top) var(--lh-pad-bottom);
     }
 
     .lh-gallery {
@@ -1003,6 +1007,56 @@
       "id": "price_note",
       "label": "t:lh.featured.price_note",
       "default": "MRP inclusive of all taxes"
+    },
+    {
+      "type": "header",
+      "content": "t:content.section_layout"
+    },
+    {
+      "type": "select",
+      "id": "section_width",
+      "label": "t:settings.width",
+      "options": [
+        {
+          "value": "page-width",
+          "label": "t:options.page"
+        },
+        {
+          "value": "full-width",
+          "label": "t:options.full"
+        }
+      ],
+      "default": "page-width"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "t:settings.background_color",
+      "placeholder": "t:settings.default"
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 96
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 96
     }
   ],
   "presets": [

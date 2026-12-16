@@ -9,8 +9,8 @@
   <!-- Home page > Loomhaus hero -->
 {% endcomment %}
 {%- assign card_product = section.settings.card_product -%}
-<div class="lh-hero lh-section">
-  <div class="lh-hero__inner lh-container">
+<div class="lh-hero lh-section" style="{% render 'lh-section-style', settings: section.settings %}">
+  <div class="lh-hero__inner lh-container{% if section.settings.section_width == 'full-width' %} lh-container--full{% endif %}">
     <div class="lh-hero__content">
       {%- if section.settings.badge != blank -%}
         <p class="lh-hero__badge">{{ section.settings.badge | escape }}</p>
@@ -109,7 +109,7 @@
     display: flex;
     flex-direction: column;
     gap: 18px;
-    padding-block: 32px 40px;
+    padding-block: calc(var(--lh-pad-top) * 32 / 72) calc(var(--lh-pad-bottom) * 40 / 80);
   }
 
   .lh-hero__content {
@@ -226,7 +226,7 @@
       flex-direction: row;
       align-items: center;
       gap: 80px;
-      padding-block: 72px 80px;
+      padding-block: var(--lh-pad-top) var(--lh-pad-bottom);
     }
 
     .lh-hero__content {
@@ -357,6 +357,56 @@
       "id": "card_subtitle",
       "label": "t:lh.hero.card_subtitle",
       "default": "Bestseller this week"
+    },
+    {
+      "type": "header",
+      "content": "t:content.section_layout"
+    },
+    {
+      "type": "select",
+      "id": "section_width",
+      "label": "t:settings.width",
+      "options": [
+        {
+          "value": "page-width",
+          "label": "t:options.page"
+        },
+        {
+          "value": "full-width",
+          "label": "t:options.full"
+        }
+      ],
+      "default": "page-width"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "t:settings.background_color",
+      "placeholder": "t:settings.default"
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 72
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 80
     }
   ],
   "blocks": [

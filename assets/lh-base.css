@@ -33,7 +33,8 @@
 .lh-section {
   font-family: var(--lh-font-body);
   color: var(--lh-color-ink);
-  background-color: var(--lh-color-page);
+  /* --lh-section-bg: the section's "Background color" setting (snippets/lh-section-style). */
+  background-color: var(--lh-section-bg, var(--lh-color-page));
 }
 
 .lh-container {
@@ -41,6 +42,11 @@
   max-width: var(--lh-page-max);
   margin-inline: auto;
   padding-inline: var(--lh-gutter);
+}
+
+/* "Width: Full" section setting: content spans the viewport, gutters stay. */
+.lh-container--full {
+  max-width: none;
 }
 
 .lh-display {

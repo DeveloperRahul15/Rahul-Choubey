@@ -9,8 +9,8 @@
   <!-- Header group > Loomhaus header -->
 {% endcomment %}
 {%- assign brand_name = section.settings.brand_name | default: shop.name -%}
-<header class="lh-header">
-  <div class="lh-header__inner lh-container">
+<header class="lh-header" style="{% render 'lh-section-style', settings: section.settings %}">
+  <div class="lh-header__inner lh-container{% if section.settings.section_width == 'full-width' %} lh-container--full{% endif %}">
     <a class="lh-header__logo lh-link lh-display" href="{{ routes.root_url }}">
       {%- if section.settings.logo != blank -%}
         {{
@@ -55,7 +55,7 @@
 
 {% stylesheet %}
   .lh-header {
-    background-color: var(--lh-color-page);
+    background-color: var(--lh-section-bg, var(--lh-color-page));
     border-block-end: 1px solid var(--lh-color-border);
     font-family: var(--lh-font-body);
     color: var(--lh-color-ink);
@@ -66,7 +66,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 24px;
-    padding-block: 14px;
+    padding-block: calc(var(--lh-pad-top) * 14 / 20) calc(var(--lh-pad-bottom) * 14 / 20);
   }
 
   .lh-header__logo {
@@ -121,7 +121,7 @@
 
   @media screen and (min-width: 990px) {
     .lh-header__inner {
-      padding-block: 20px;
+      padding-block: var(--lh-pad-top) var(--lh-pad-bottom);
     }
 
     .lh-header__logo {
@@ -176,6 +176,56 @@
       "type": "url",
       "id": "button_link",
       "label": "t:lh.common.button_link"
+    },
+    {
+      "type": "header",
+      "content": "t:content.section_layout"
+    },
+    {
+      "type": "select",
+      "id": "section_width",
+      "label": "t:settings.width",
+      "options": [
+        {
+          "value": "page-width",
+          "label": "t:options.page"
+        },
+        {
+          "value": "full-width",
+          "label": "t:options.full"
+        }
+      ],
+      "default": "page-width"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "t:settings.background_color",
+      "placeholder": "t:settings.default"
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 20
     }
   ],
   "presets": [

@@ -6,8 +6,8 @@
   @example
   <!-- Header group > Loomhaus announcement bar > add up to 3 message blocks -->
 {% endcomment %}
-<div class="lh-announcement">
-  <div class="lh-announcement__inner lh-container">
+<div class="lh-announcement" style="{% render 'lh-section-style', settings: section.settings %}">
+  <div class="lh-announcement__inner lh-container{% if section.settings.section_width == 'full-width' %} lh-container--full{% endif %}">
     {%- for block in section.blocks -%}
       {%- unless forloop.first -%}
         <span class="lh-announcement__separator" aria-hidden="true">✦</span>
@@ -25,7 +25,7 @@
 
 {% stylesheet %}
   .lh-announcement {
-    background-color: var(--lh-color-ink);
+    background-color: var(--lh-section-bg, var(--lh-color-ink));
     color: var(--lh-color-white);
     font-family: var(--lh-font-body);
     font-weight: 500;
@@ -38,7 +38,7 @@
     align-items: center;
     justify-content: center;
     gap: 40px;
-    padding-block: 9px;
+    padding-block: calc(var(--lh-pad-top) * 9 / 10) calc(var(--lh-pad-bottom) * 9 / 10);
   }
 
   .lh-announcement__message {
@@ -62,7 +62,7 @@
     }
 
     .lh-announcement__inner {
-      padding-block: 10px;
+      padding-block: var(--lh-pad-top) var(--lh-pad-bottom);
     }
 
     .lh-announcement__separator,
@@ -78,6 +78,58 @@
   "tag": "section",
   "class": "lh-section-announcement",
   "max_blocks": 3,
+  "settings": [
+    {
+      "type": "header",
+      "content": "t:content.section_layout"
+    },
+    {
+      "type": "select",
+      "id": "section_width",
+      "label": "t:settings.width",
+      "options": [
+        {
+          "value": "page-width",
+          "label": "t:options.page"
+        },
+        {
+          "value": "full-width",
+          "label": "t:options.full"
+        }
+      ],
+      "default": "page-width"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "t:settings.background_color",
+      "placeholder": "t:settings.default"
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 10
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 10
+    }
+  ],
   "blocks": [
     {
       "type": "message",

@@ -9,8 +9,8 @@
   @example
   <!-- Home page > Loomhaus shop the look > 6 tile blocks -->
 {% endcomment %}
-<div class="lh-stl lh-section">
-  <div class="lh-stl__inner lh-container">
+<div class="lh-stl lh-section" style="{% render 'lh-section-style', settings: section.settings %}">
+  <div class="lh-stl__inner lh-container{% if section.settings.section_width == 'full-width' %} lh-container--full{% endif %}">
     <div class="lh-stl__heading-row">
       <div class="lh-stl__titles">
         {%- if section.settings.eyebrow != blank -%}
@@ -76,7 +76,7 @@
     display: flex;
     flex-direction: column;
     gap: 20px;
-    padding-block: 48px;
+    padding-block: calc(var(--lh-pad-top) * 48 / 96) calc(var(--lh-pad-bottom) * 48 / 96);
   }
 
   .lh-stl__heading-row {
@@ -195,7 +195,7 @@
     .lh-stl__inner {
       --lh-stl-hotspot: 32px;
       gap: 40px;
-      padding-block: 96px;
+      padding-block: var(--lh-pad-top) var(--lh-pad-bottom);
     }
 
     .lh-stl__titles {
@@ -266,6 +266,56 @@
       "id": "hint",
       "label": "t:lh.shop_the_look.hint",
       "default": "Tap the + on any look to shop it."
+    },
+    {
+      "type": "header",
+      "content": "t:content.section_layout"
+    },
+    {
+      "type": "select",
+      "id": "section_width",
+      "label": "t:settings.width",
+      "options": [
+        {
+          "value": "page-width",
+          "label": "t:options.page"
+        },
+        {
+          "value": "full-width",
+          "label": "t:options.full"
+        }
+      ],
+      "default": "page-width"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "t:settings.background_color",
+      "placeholder": "t:settings.default"
+    },
+    {
+      "type": "header",
+      "content": "t:content.padding"
+    },
+    {
+      "type": "range",
+      "id": "padding-block-start",
+      "label": "t:settings.top",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 96
+    },
+    {
+      "type": "range",
+      "id": "padding-block-end",
+      "label": "t:settings.bottom",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "default": 96
     }
   ],
   "blocks": [
