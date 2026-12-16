@@ -18,6 +18,16 @@
 {%- liquid
   assign featured = section.settings.product
   assign current_variant = featured.selected_or_first_available_variant
+  # Figma opens on the preselected colour + size (Black / M) when that variant is available.
+  assign wanted_color = section.settings.default_color | downcase
+  assign wanted_size = section.settings.default_size | downcase
+  for variant in featured.variants
+    assign values = variant.options | join: '|' | downcase | split: '|'
+    if variant.available and values contains wanted_color and values contains wanted_size
+      assign current_variant = variant
+      break
+    endif
+  endfor
   assign offers = featured.metafields.custom.offers.value
   assign highlight = featured.metafields.custom.highlight.value
   assign rating = featured.metafields.reviews.rating.value
@@ -163,7 +173,7 @@
             {%- if option.values.first.swatch != blank -%}
               <fieldset class="lh-featured__option">
                 <legend class="lh-featured__option-label">
-                  {{- option.name | escape }}: <span data-lh-option-value="{{ option_index }}">{{ option.selected_value | escape }}</span>
+                  {{- option.name | escape }}: <span data-lh-option-value="{{ option_index }}">{{ current_variant.options[option_index] | escape }}</span>
                 </legend>
                 <div class="lh-featured__swatches">
                   {%- for value in option.values -%}
@@ -174,7 +184,7 @@
                         name="lh-featured-{{ section.id }}-{{ option_index }}"
                         value="{{ value | escape }}"
                         data-lh-option-index="{{ option_index }}"
-                        {% if value.selected %}
+                        {% if current_variant.options[option_index] == value.name %}
                           checked
                         {% endif %}
                       >
@@ -219,7 +229,7 @@
                         name="lh-featured-{{ section.id }}-{{ option_index }}"
                         value="{{ value | escape }}"
                         data-lh-option-index="{{ option_index }}"
-                        {% if value.selected %}
+                        {% if current_variant.options[option_index] == value.name %}
                           checked
                         {% endif %}
                         {% unless value.available %}
@@ -995,6 +1005,18 @@
       "type": "product",
       "id": "product",
       "label": "t:lh.common.product"
+    },
+    {
+      "type": "text",
+      "id": "default_color",
+      "label": "t:lh.featured.default_color",
+      "default": "Black"
+    },
+    {
+      "type": "text",
+      "id": "default_size",
+      "label": "t:lh.featured.default_size",
+      "default": "M"
     },
     {
       "type": "text",

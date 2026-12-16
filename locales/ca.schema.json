@@ -1192,6 +1192,8 @@
     },
     "featured": {
       "name": "Loomhaus featured product",
+      "default_color": "Preselected colour",
+      "default_size": "Preselected size",
       "size_label": "Size heading",
       "price_note": "Text under price"
     },

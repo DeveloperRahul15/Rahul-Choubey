@@ -79,10 +79,21 @@
 
       {%- if cart.item_count > 0 -%}
         <ul class="lh-cart__items" role="list">
-          {%- for item in cart.items -%}
+          {%- comment -%}
+            Figma order: lines in the order they were added (cart.items is newest first, hence
+            reverse), with auto-added lines always last. Pass 1 renders manual lines, pass 2 auto.
+          {%- endcomment -%}
+          {%- assign ordered_items = cart.items | reverse -%}
+          {%- for pass in (1..2) -%}
+          {%- for item in ordered_items -%}
             {%- assign is_auto = false -%}
             {%- if item.properties['_auto_added'] != blank -%}
               {%- assign is_auto = true -%}
+            {%- endif -%}
+            {%- if is_auto -%}
+              {%- if pass == 1 -%}{%- continue -%}{%- endif -%}
+            {%- elsif pass == 2 -%}
+              {%- continue -%}
             {%- endif -%}
             <li
               class="lh-cart__item"
@@ -153,6 +164,7 @@
 
               <p class="lh-cart__price">{{ item.final_line_price | money }}</p>
             </li>
+          {%- endfor -%}
           {%- endfor -%}
         </ul>
 
